@@ -5,6 +5,7 @@ import { AppError, badRequest, conflict, forbidden, notFound } from "../errors";
 import { GradingInputError, gradeMcq, type KeyedQuestion } from "../grading";
 import { BUILDERS, requireRole, type User } from "../user";
 import { parse } from "../validate";
+import { issueIfEligible } from "./certificates";
 import { canEdit } from "./courses";
 import { pathFor, requireEnrollment } from "./progress";
 
@@ -137,7 +138,8 @@ export async function submitAttempt(user: User, attemptId: number, input: unknow
     await audit(user.id, "attempt.submit", "attempt", attemptId, { percent: graded.percent, passed }, c);
   });
 
-  return { attempt_id: attemptId, score: graded.score, max_score: graded.max, percent: graded.percent, passed, pass_percent: a.pass_percent, results: graded.results };
+  const certificate = passed ? await issueIfEligible(user.id, a.course_id) : null;
+  return { certificate, attempt_id: attemptId, score: graded.score, max_score: graded.max, percent: graded.percent, passed, pass_percent: a.pass_percent, results: graded.results };
 }
 
 /** Fix an answer key, bump the assessment version and re-score every graded attempt. */

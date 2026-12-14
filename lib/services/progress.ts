@@ -2,6 +2,7 @@ import type { PoolClient } from "pg";
 import { pool, query } from "../db";
 import { AppError, forbidden, notFound } from "../errors";
 import { computePath, type LearnerState, type TopicShape } from "../progress-rules";
+import { issueIfEligible } from "./certificates";
 import { canEdit, getOutline } from "./courses";
 import type { User } from "../user";
 
@@ -143,6 +144,7 @@ export async function completeLesson(user: User, lessonId: number) {
   if (status === "locked") throw new AppError(403, "LESSON_LOCKED", "Finish the earlier lessons first");
   // idempotent: completing twice keeps the first timestamp
   await query("INSERT INTO lesson_progress (user_id, lesson_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", [user.id, lessonId]);
+  const certificate = await issueIfEligible(user.id, course_id);
   const path = await pathFor(user.id, course_id);
-  return { lesson_id: lessonId, course_id, percent: path.percent, certificate_eligible: path.certificateEligible };
+  return { lesson_id: lessonId, course_id, percent: path.percent, certificate };
 }
