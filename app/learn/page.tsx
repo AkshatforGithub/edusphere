@@ -24,8 +24,17 @@ export default function LearnerDashboard() {
   );
   const nextLesson = topic?.lessons.find((l) => l.status === "available");
   const nextQuiz = topic?.assessments.find((a) => a.status === "available");
-  const resumeHref = nextLesson ? `/lessons/${nextLesson.id}` : nextQuiz ? `/quiz/${nextQuiz.id}` : current ? `/courses/${current.course_id}` : "/catalog";
-  const resumeTitle = nextLesson?.title ?? nextQuiz?.title ?? current?.title;
+  // until the outline arrives, fall back to the next lesson id from the enrollment list
+  const resumeHref = nextLesson
+    ? `/lessons/${nextLesson.id}`
+    : nextQuiz
+      ? `/quiz/${nextQuiz.id}`
+      : current?.next_lesson_id
+        ? `/lessons/${current.next_lesson_id}`
+        : current
+          ? `/courses/${current.course_id}`
+          : "/catalog";
+  const resumeTitle = nextLesson?.title ?? nextQuiz?.title ?? (progress.loading ? "Pick up where you left off" : current?.title);
   const deadlines = (progress.data?.topics ?? [])
     .flatMap((t) => [...t.assessments.map((a) => ({ ...a, kind: "Quiz", href: `/quiz/${a.id}` })), ...t.assignments.map((a) => ({ ...a, kind: "Assignment", href: `/assignments/${a.id}` }))])
     .filter((d) => d.due_at && d.status !== "done" && dueLabel(d.due_at) !== "Past due")
