@@ -64,10 +64,11 @@ export async function pathFor(userId: string, courseId: number, db: Db = pool) {
 export async function courseProgress(user: User, courseId: number) {
   const outline = await getOutline(user, courseId);
   const enrolled = await isEnrolled(user.id, courseId);
-  if (!enrolled && !canEdit(user, outline) && user.role === "learner") {
-    return { ...outline, enrolled: false, percent: 0, certificate: null, certificate_eligible: false };
-  }
-  const path = await pathFor(user.id, courseId);
+  // not enrolled: everything shows as locked
+  const path =
+    !enrolled && user.role === "learner"
+      ? computePath([], { completedLessons: new Set(), passedAssessments: new Set(), assignments: new Map() })
+      : await pathFor(user.id, courseId);
   const [cert] = await query<{ code: string; issued_at: string }>(
     "SELECT code, issued_at FROM certificates WHERE user_id = $1 AND course_id = $2",
     [user.id, courseId],

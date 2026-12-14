@@ -81,7 +81,10 @@ async function insertEnrollment(user: User, course: { id: number; title: string 
 }
 
 async function enrollmentFor(user: User, courseId: number, replayed: boolean) {
-  const [row] = await query("SELECT id, course_id, status, created_at FROM enrollments WHERE user_id = $1 AND course_id = $2", [user.id, courseId]);
+  const [row] = await query<{ id: number; course_id: number; status: string; created_at: string }>(
+    "SELECT id, course_id, status, created_at FROM enrollments WHERE user_id = $1 AND course_id = $2",
+    [user.id, courseId],
+  );
   if (!row) throw notFound("Enrollment not found");
   return { ...row, replayed };
 }
