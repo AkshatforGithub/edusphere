@@ -57,8 +57,11 @@ export async function findLessons(user: User, question: string, courseId?: numbe
     const text = `${r.title} ${r.title} ${r.body}`.toLowerCase();
     return words.reduce((n, w) => n + (text.split(w).length - 1), 0);
   };
-  return rows
-    .sort((a, b) => score(b) - score(a))
+  const ranked = rows.map((r) => ({ ...r, score: score(r) })).sort((a, b) => b.score - a.score);
+  const top = ranked[0]?.score ?? 0;
+  // drop weak matches that only share a common word with the question
+  return ranked
+    .filter((r) => r.score * 2 >= top)
     .slice(0, 3)
     .map((r) => ({ lesson_id: r.id, title: r.title, course_id: r.course_id, course_title: r.course_title, excerpt: bestSentence(r.body, words) }));
 }
