@@ -1,5 +1,7 @@
 # EduSphere
 
+**Live:** https://edusphere-two-alpha.vercel.app
+
 A learning platform where authors build courses (topics → lessons, quizzes, assignments), learners enroll and work through them in order, assessors grade submissions with rubrics, and certificates are issued by the server once every requirement is met.
 
 Built with Next.js (App Router, TypeScript, Tailwind), PostgreSQL on Neon through `pg`, and zod for input validation.
