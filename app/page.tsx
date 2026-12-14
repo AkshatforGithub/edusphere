@@ -1,68 +1,81 @@
-import Image from "next/image";
+"use client";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { initials, roleHome, setCurrentUser, type DemoUser, type Role } from "@/lib/client";
 
-export default function Home() {
+const groups: { role: Role; label: string; desc: string }[] = [
+  { role: "learner", label: "Learners", desc: "Take courses, quizzes and assignments" },
+  { role: "author", label: "Course authors", desc: "Build courses, lessons and quizzes" },
+  { role: "instructor", label: "Instructors", desc: "Teach and grade their own courses" },
+  { role: "assessor", label: "Assessors", desc: "Grade submissions with rubrics" },
+  { role: "admin", label: "Administrators", desc: "Platform analytics and certificates" },
+];
+
+export default function Login() {
+  const router = useRouter();
+  const [users, setUsers] = useState<DemoUser[]>([]);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetch("/api/users")
+      .then((r) => r.json())
+      .then((d) => (Array.isArray(d) ? setUsers(d) : setError("Could not load accounts")))
+      .catch(() => setError("Could not load accounts"));
+  }, []);
+
+  function pick(u: DemoUser) {
+    setCurrentUser(u);
+    router.push(roleHome[u.role]);
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="min-h-screen flex flex-col lg:flex-row">
+      <aside className="lg:w-[460px] bg-forest text-paper p-8 lg:p-14 flex flex-col gap-10 justify-between">
+        <div className="font-serif text-2xl">
+          Edu<span className="text-gold">Sphere</span>
+        </div>
+        <div className="space-y-5">
+          <h1 className="text-4xl lg:text-5xl leading-[1.1] text-paper">Learn at your own pace, one lesson at a time.</h1>
+          <p className="text-[#c9d8c9] text-lg leading-relaxed">
+            Courses unlock in order, quizzes are graded on the server, and certificates are issued only when every
+            requirement is met.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div className="flex gap-8 text-[#c9d8c9] text-sm">
+          <div><div className="font-serif text-3xl text-gold">4</div>courses</div>
+          <div><div className="font-serif text-3xl text-gold">14</div>lessons</div>
+          <div><div className="font-serif text-3xl text-gold">5</div>roles</div>
         </div>
+      </aside>
+      <main className="flex-1 p-6 sm:p-8 lg:p-16 flex flex-col justify-center gap-7 max-w-4xl">
+        <div>
+          <h2 className="text-3xl mb-2">Choose who you are</h2>
+          <p className="text-muted">Pick a demo account to continue. You can switch any time from the top bar.</p>
+        </div>
+        {error && <p role="alert" className="text-rust">{error}</p>}
+        {!users.length && !error && <p className="text-muted animate-pulse">Loading accounts…</p>}
+        {groups.map((g) => {
+          const list = users.filter((u) => u.role === g.role);
+          if (!list.length) return null;
+          return (
+            <section key={g.role} className="space-y-2.5">
+              <div className="label">{g.label}</div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {list.map((u) => (
+                  <button key={u.id} onClick={() => pick(u)}
+                    className="flex items-center gap-3.5 p-4 rounded-2xl bg-card border border-line text-left hover:border-moss hover:shadow-sm transition cursor-pointer">
+                    <span className="w-11 h-11 rounded-full bg-forest text-paper grid place-items-center font-semibold">{initials(u.name)}</span>
+                    <span className="flex-1">
+                      <span className="block font-semibold">{u.name}</span>
+                      <span className="block text-sm text-muted">{g.desc}</span>
+                    </span>
+                    <span aria-hidden className="text-ochre text-lg">→</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          );
+        })}
       </main>
     </div>
   );

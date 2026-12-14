@@ -63,23 +63,25 @@ export async function pathFor(userId: string, courseId: number, db: Db = pool) {
 
 /** Outline with the learner's status on every item. */
 export async function courseProgress(user: User, courseId: number) {
+  // the outline check runs first (it enforces visibility); the rest is independent, so run it together
   const outline = await getOutline(user, courseId);
-  const enrolled = await isEnrolled(user.id, courseId);
+  const [enrolled, learnerPath, certs, attempts] = await Promise.all([
+    isEnrolled(user.id, courseId),
+    pathFor(user.id, courseId),
+    query<{ code: string; issued_at: string }>("SELECT code, issued_at FROM certificates WHERE user_id = $1 AND course_id = $2", [user.id, courseId]),
+    query<{ assessment_id: number; used: number; best: number | null }>(
+      `SELECT at.assessment_id, COUNT(*)::int AS used, MAX(at.percent) AS best FROM attempts at
+        JOIN assessments a ON a.id = at.assessment_id JOIN topics t ON t.id = a.topic_id
+        WHERE at.user_id = $1 AND t.course_id = $2 GROUP BY at.assessment_id`,
+      [user.id, courseId],
+    ),
+  ]);
   // not enrolled: everything shows as locked
   const path =
     !enrolled && user.role === "learner"
       ? computePath([], { completedLessons: new Set(), passedAssessments: new Set(), assignments: new Map() })
-      : await pathFor(user.id, courseId);
-  const [cert] = await query<{ code: string; issued_at: string }>(
-    "SELECT code, issued_at FROM certificates WHERE user_id = $1 AND course_id = $2",
-    [user.id, courseId],
-  );
-  const attempts = await query<{ assessment_id: number; used: number; best: number | null }>(
-    `SELECT at.assessment_id, COUNT(*)::int AS used, MAX(at.percent) AS best FROM attempts at
-      JOIN assessments a ON a.id = at.assessment_id JOIN topics t ON t.id = a.topic_id
-      WHERE at.user_id = $1 AND t.course_id = $2 GROUP BY at.assessment_id`,
-    [user.id, courseId],
-  );
+      : learnerPath;
+  const cert = certs[0];
   const byAssessment = new Map(attempts.map((a) => [a.assessment_id, a]));
   return {
     ...outline,
